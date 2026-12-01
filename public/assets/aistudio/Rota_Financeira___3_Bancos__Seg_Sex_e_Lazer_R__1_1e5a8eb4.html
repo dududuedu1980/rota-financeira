@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rota Financeira — 3 Bancos, Seg–Sex e Lazer (R$)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+  <div class="max-w-3xl mx-auto px-4 py-6 sm:px-6 space-y-6">
+
+    <!-- Topo: Título + Chavinha Semanal / Mensal -->
+    <header class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="text-xl font-bold text-white tracking-tight">Rota Financeira</h1>
+        <p class="text-xs text-slate-400 mt-0.5">Valores em <span class="text-emerald-400 font-semibold">R$ (Reais)</span> · Semana útil <span class="text-slate-200 font-medium">Segunda a Sexta</span></p>
+      </div>
+
+      <!-- Chavinha Semanal / Mensal -->
+      <div class="flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-2xl px-4 py-2.5 self-start sm:self-auto">
+        <span id="labelSemanal" class="text-sm font-bold text-emerald-400 cursor-pointer">Semanal</span>
+        <button id="togglePeriodSwitch" type="button" role="switch" aria-checked="false" aria-label="Alternar entre Semanal e Mensal"
+          class="relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-emerald-500 transition-colors duration-200 focus:outline-none">
+          <span id="toggleKnob" class="pointer-events-none inline-block h-6 w-6 transform rounded-full bg-slate-950 shadow transition duration-200 translate-x-0"></span>
+        </button>
+        <span id="labelMensal" class="text-sm font-medium text-slate-400 cursor-pointer">Mensal</span>
+      </div>
+    </header>
+
+    <!-- Seletor do Período -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center justify-between gap-3">
+      <button id="btnPrevPeriod" type="button" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors" aria-label="Período anterior">
+        <i data-lucide="chevron-left" class="w-4 h-4"></i>
+      </button>
+
+      <div class="flex-1 text-center">
+        <select id="selectPeriod" class="w-full sm:w-auto bg-slate-950 border border-slate-700 rounded-xl px-4 py-2 text-sm font-bold text-white focus:outline-none focus:border-emerald-500 text-center">
+        </select>
+        <p id="periodSubinfo" class="text-xs text-slate-400 mt-1.5"></p>
+      </div>
+
+      <button id="btnNextPeriod" type="button" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors" aria-label="Próximo período">
+        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+      </button>
+    </section>
+
+    <!-- Meus 3 Bancos (Saldos Guardados + Lazer + Combustível) -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white">Meus 3 Bancos (Dinheiro Guardado)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Quando você clicar em <span class="text-emerald-400 font-medium">Pagar</span> numa conta abaixo, o valor abate automático do banco escolhido.</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <!-- Banco Inter -->
+        <div class="bg-slate-950 border border-orange-500/30 rounded-xl p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-orange-400">Banco Inter</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-orange-500/15 text-orange-300">Entrada PIX</span>
+          </div>
+          <p id="interReceived" class="text-lg font-extrabold text-white tabular-nums">R$ 0,00</p>
+          <p class="text-[11px] text-slate-400">Soma do que lançou no período</p>
+        </div>
+
+        <!-- PagBank -->
+        <div class="bg-slate-950 border border-emerald-500/30 rounded-xl p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="inputPagbankBal" class="text-xs font-bold text-emerald-400">PagBank (Guardado)</label>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">Contas/Dívidas</span>
+          </div>
+          <div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 focus-within:border-emerald-500">
+            <span class="text-xs text-slate-400 mr-1">R$</span>
+            <input id="inputPagbankBal" type="number" step="10" value="0"
+              class="w-full bg-transparent text-base font-extrabold text-white text-right focus:outline-none tabular-nums" />
+          </div>
+          <p class="text-[11px] text-slate-400">Abate ao pagar contas do PagBank</p>
+        </div>
+
+        <!-- PicPay -->
+        <div class="bg-slate-950 border border-sky-500/30 rounded-xl p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label for="inputPicpayBal" class="text-xs font-bold text-sky-400">PicPay (Guardado)</label>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300">Rua & Lazer</span>
+          </div>
+          <div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 focus-within:border-sky-500">
+            <span class="text-xs text-slate-400 mr-1">R$</span>
+            <input id="inputPicpayBal" type="number" step="10" value="0"
+              class="w-full bg-transparent text-base font-extrabold text-white text-right focus:outline-none tabular-nums" />
+          </div>
+          <p class="text-[11px] text-slate-400">Abate ao pagar gastos do PicPay</p>
+        </div>
+      </div>
+
+      <!-- Lazer + Combustível -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3">
+          <div>
+            <label for="inputLazerSem" class="block text-xs font-semibold text-slate-200">Lazer por semana (PicPay)</label>
+            <p class="text-[11px] text-slate-400">Entra na meta e vai pro PicPay</p>
+          </div>
+          <div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 w-28">
+            <span class="text-xs text-slate-400 mr-1">R$</span>
+            <input id="inputLazerSem" type="number" min="0" step="10" value="100"
+              class="w-full bg-transparent text-sm font-bold text-white text-right focus:outline-none tabular-nums" />
+          </div>
+        </div>
+
+        <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-3">
+          <div>
+            <label for="inputFuelDay" class="block text-xs font-semibold text-slate-200">Combustível por dia (PicPay)</label>
+            <p class="text-[11px] text-slate-400">Multiplica pelos dias úteis (Seg–Sex)</p>
+          </div>
+          <div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 w-28">
+            <span class="text-xs text-slate-400 mr-1">R$</span>
+            <input id="inputFuelDay" type="number" min="0" step="5" value="0"
+              class="w-full bg-transparent text-sm font-bold text-white text-right focus:outline-none tabular-nums" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Resumo Principal (3 blocos espaçosos) -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <p class="text-xs font-medium text-slate-400">Falta Pagar no Período</p>
+        <p id="kpiTotal" class="text-2xl font-extrabold text-white mt-1.5 tabular-nums">R$ 0,00</p>
+        <p id="kpiTotalSub" class="text-xs text-slate-400 mt-1">Contas + Diárias + Lazer</p>
+      </div>
+
+      <div class="bg-emerald-950/40 border border-emerald-500/40 rounded-2xl p-5">
+        <p class="text-xs font-semibold text-emerald-300">Meta / Dia (Seg–Sex)</p>
+        <p id="kpiDaily" class="text-2xl font-extrabold text-emerald-400 mt-1.5 tabular-nums">R$ 0,00</p>
+        <p id="kpiDailySub" class="text-xs text-emerald-300/80 mt-1">Em 5 dias úteis</p>
+      </div>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-medium text-slate-400">Diárias R$ 110 (PagBank)</p>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs text-slate-300">
+            <input id="chkIncludeDiaria" type="checkbox" checked class="w-4 h-4 rounded accent-sky-400 cursor-pointer" />
+            <span>Incluir</span>
+          </label>
+        </div>
+        <p id="kpiDiarias" class="text-2xl font-extrabold text-sky-400 mt-1.5 tabular-nums">R$ 0,00</p>
+        <p id="kpiDiariasCount" class="text-xs text-slate-400 mt-1">0 diárias no período</p>
+      </div>
+    </section>
+
+    <!-- Contador de Ganhos (Seg-Sex + Extra Sáb/Dom) & Destino do Dinheiro -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div>
+        <h2 id="counterHeading" class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i>
+          <span>Contador de Ganhos (Seg a Sex) + Destino</span>
+        </h2>
+        <p id="counterSub" class="text-xs text-slate-400 mt-0.5">Lance o bruto recebido no Inter de Seg a Sex. Se faltar na sexta, use o Extra (Sáb/Dom).</p>
+      </div>
+
+      <!-- Seg a Sex (obrigatório) -->
+      <div id="workdaysInputsWrap" class="space-y-3">
+        <div id="workdaysGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+
+        <!-- Extra por fora (Sáb e Dom) -->
+        <div class="bg-slate-950/60 border border-dashed border-sky-500/35 rounded-xl p-3 space-y-2">
+          <p class="text-[11px] font-semibold text-sky-300 uppercase tracking-wider">Extra por fora (Sábado e Domingo — só se precisar bater a meta)</p>
+          <div id="weekendGrid" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Placar: Já fiz / Devo / Total (Vermelho ou Verde) -->
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+        <div class="flex items-center justify-between text-sm">
+          <span class="text-slate-300 font-medium">Valor bruto que já fiz (Inter):</span>
+          <span id="scoreEarned" class="font-bold text-white tabular-nums">R$ 0,00</span>
+        </div>
+        <div class="flex items-center justify-between text-sm">
+          <span id="scoreOwedLabel" class="text-slate-300 font-medium">Valor que devo no período:</span>
+          <span id="scoreOwed" class="font-bold text-slate-200 tabular-nums">R$ 0,00</span>
+        </div>
+        <div id="scoreBalanceBox" class="pt-2.5 border-t flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 rounded-xl p-3 border">
+          <span id="scoreBalanceLabel" class="text-sm font-bold">Saldo:</span>
+          <span id="scoreBalanceValue" class="text-lg font-extrabold tabular-nums">R$ 0,00</span>
+        </div>
+      </div>
+
+      <!-- Para onde transferir do Banco Inter -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="bg-emerald-950/25 border border-emerald-500/30 rounded-xl p-3.5">
+          <p class="text-xs font-bold text-emerald-300">Destino 1: Transferir p/ PagBank</p>
+          <p id="destPagbank" class="text-lg font-extrabold text-white mt-1 tabular-nums">R$ 0,00</p>
+          <p id="destPagbankSub" class="text-[11px] text-slate-400 mt-0.5">Contas fixas + diárias do período</p>
+        </div>
+        <div class="bg-sky-950/25 border border-sky-500/30 rounded-xl p-3.5">
+          <p class="text-xs font-bold text-sky-300">Destino 2: Transferir p/ PicPay</p>
+          <p id="destPicpay" class="text-lg font-extrabold text-white mt-1 tabular-nums">R$ 0,00</p>
+          <p id="destPicpaySub" class="text-[11px] text-slate-400 mt-0.5">Combustível + semana + lazer</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lista de Contas Editável -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 id="billsHeading" class="text-base font-bold text-white">Contas para Pagar</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Edite nome, dia do vencimento, banco ou valor em R$. Clique em <strong>Pagar</strong> para abater do banco.</p>
+        </div>
+        <button id="btnShowAddForm" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold transition-colors flex items-center justify-center gap-1.5 shrink-0">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Adicionar conta</span>
+        </button>
+      </div>
+
+      <!-- Formulário rápido para adicionar conta -->
+      <form id="addBillForm" class="hidden bg-slate-950 border border-emerald-500/40 rounded-xl p-4 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-5">
+            <label for="newBillName" class="block text-xs text-slate-400 mb-1">Nome da conta</label>
+            <input id="newBillName" type="text" placeholder="Ex: Oficina / Luz / Cartão" required
+              class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="sm:col-span-3">
+            <label for="newBillAmount" class="block text-xs text-slate-400 mb-1">Valor (R$)</label>
+            <input id="newBillAmount" type="number" min="0" step="1" placeholder="150" required
+              class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500 tabular-nums" />
+          </div>
+          <div class="sm:col-span-4">
+            <label for="newBillBank" class="block text-xs text-slate-400 mb-1">Qual banco paga?</label>
+            <select id="newBillBank" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+              <option value="pagbank">PagBank (Contas/Dívidas)</option>
+              <option value="picpay">PicPay (Rua/Semana)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="newBillFreq" class="block text-xs text-slate-400 mb-1">Frequência</label>
+            <select id="newBillFreq" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+              <option value="once">Só uma vez (escolher data exata)</option>
+              <option value="biweekly">A cada 15 dias (escolher 1ª data)</option>
+              <option value="monthly">Todo mês (escolher dia)</option>
+              <option value="weekly">Toda semana</option>
+            </select>
+          </div>
+          <div id="newBillDayWrap" class="hidden">
+            <label for="newBillDay" class="block text-xs text-slate-400 mb-1">Dia do vencimento (1 a 31)</label>
+            <input id="newBillDay" type="number" min="1" max="31" value="10"
+              class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white tabular-nums" />
+          </div>
+          <div id="newBillDateWrap">
+            <label for="newBillDate" class="block text-xs text-slate-400 mb-1">Data exata do pagamento</label>
+            <input id="newBillDate" type="date" value="2026-12-10"
+              class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white tabular-nums" />
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="btnCancelAdd" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950">Salvar conta</button>
+        </div>
+      </form>
+
+      <!-- Lista espaçada -->
+      <div id="billsList" class="space-y-3"></div>
+    </section>
+
+    <footer class="flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 px-1 pb-4">
+      <span>Contas de Sáb/Dom são puxadas para Sexta para manter sua meta fechada de Seg a Sex.</span>
+      <button id="btnResetAll" type="button" class="text-slate-400 hover:text-white underline">Restaurar padrão</button>
+    </footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'rota_financeira_v6_3bancos';
+
+    const HOLIDAYS = new Set(['2026-12-25', '2027-01-01', '2027-03-26']);
+    const DAY_NAMES = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+    const DEFAULT_BILLS = [
+      { id: 'academia', name: 'Academia', amount: 100, freq: 'monthly', day: 2, bank: 'pagbank', active: true },
+      { id: 'saude', name: 'Plano de Saúde', amount: 40, freq: 'monthly', day: 3, bank: 'pagbank', active: true },
+      { id: 'youtube', name: 'YouTube', amount: 27, freq: 'monthly', day: 5, bank: 'pagbank', active: true },
+      { id: 'luz', name: 'Conta de Luz', amount: 200, freq: 'monthly', day: 13, bank: 'pagbank', active: true },
+      { id: 'notebook', name: 'Notebook', amount: 580, freq: 'monthly', day: 15, bank: 'pagbank', active: true },
+      { id: 'celular', name: 'Celular', amount: 61, freq: 'monthly', day: 16, bank: 'pagbank', active: true },
+      { id: 'divida_1350', name: 'Dívida Dia 19/12 (Principal + Juros)', amount: 1350, freq: 'once', date: '2026-12-19', day: 19, bank: 'pagbank', active: true },
+      { id: 'divida_500', name: 'Dívida Dia 19/12 (R$ 500)', amount: 500, freq: 'once', date: '2026-12-19', day: 19, bank: 'pagbank', active: true },
+      { id: 'seguro', name: 'Seguro do Carro', amount: 170, freq: 'monthly', day: 23, bank: 'pagbank', active: true },
+      { id: 'internet', name: 'Internet', amount: 270, freq: 'monthly', day: 25, bank: 'pagbank', active: true },
+      { id: 'alimentacao', name: 'Alimentação (feira)', amount: 100, freq: 'weekly', day: 5, bank: 'picpay', active: true },
+      { id: 'cabelo', name: 'Corte de Cabelo', amount: 30, freq: 'weekly', day: 5, bank: 'picpay', active: true },
+    ];
+
+    function toISO(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function parseISO(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatBRL(val) {
+      return val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function formatShortDate(iso) {
+      const [, m, d] = iso.split('-');
+      return `${d}/${m}`;
+    }
+
+    // 70 diárias R$ 110 (Seg-Sáb a partir de 23/11/2026)
+    const DIARIA_DATES = [];
+    {
+      const cur = new Date(2026, 10, 23);
+      while (DIARIA_DATES.length < 70) {
+        const iso = toISO(cur);
+        if (cur.getDay() !== 0 && !HOLIDAYS.has(iso)) DIARIA_DATES.push(iso);
+        cur.setDate(cur.getDate() + 1);
+      }
+    }
+    const DIARIA_SET = new Set(DIARIA_DATES);
+
+    // 14 semanas (Seg a Sex como janela principal, Sáb/Dom como extra)
+    const WEEKS = [];
+    for (let w = 0; w < 14; w++) {
+      const mon = new Date(2026, 10, 23 + w * 7);
+      const fri = new Date(mon);
+      fri.setDate(fri.getDate() + 4);
+      const sun = new Date(mon);
+      sun.setDate(sun.getDate() + 6);
+      WEEKS.push({
+        index: w,
+        key: `w_${toISO(mon)}`,
+        label: `Semana ${String(w + 1).padStart(2, '0')} (${formatShortDate(toISO(mon))} a ${formatShortDate(toISO(fri))} · Seg–Sex)`,
+        startISO: toISO(mon),
+        friISO: toISO(fri),
+        endISO: toISO(sun),
+      });
+    }
+
+    const MONTHS = [
+      { index: 0, key: '2026-12', label: 'Dezembro / 2026', year: 2026, month: 11 },
+      { index: 1, key: '2027-01', label: 'Janeiro / 2027', year: 2027, month: 0 },
+      { index: 2, key: '2027-02', label: 'Fevereiro / 2027', year: 2027, month: 1 },
+      { index: 3, key: '2027-03', label: 'Março / 2027', year: 2027, month: 2 },
+    ];
+
+    function getCurrentWeekIndex() {
+      const todayISO = toISO(new Date());
+      const idx = WEEKS.findIndex((w) => todayISO >= w.startISO && todayISO <= w.endISO);
+      if (idx >= 0) return idx;
+      if (todayISO > WEEKS[WEEKS.length - 1].endISO) return WEEKS.length - 1;
+      return 0;
+    }
+
+    function getCurrentMonthIndex() {
+      const now = new Date();
+      const key = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const idx = MONTHS.findIndex((m) => m.key === key);
+      return idx >= 0 ? idx : 0;
+    }
+
+    let state = {
+      mode: 'weekly', // 'weekly' | 'monthly'
+      weekIdx: getCurrentWeekIndex(),
+      monthIdx: getCurrentMonthIndex(),
+      includeDiaria: true,
+      lazerSemanal: 100,
+      fuelPerDay: 0,
+      balances: { pagbank: 0, picpay: 0 },
+      bills: JSON.parse(JSON.stringify(DEFAULT_BILLS)),
+      paidMap: {}, // { 'billId_periodKey': true }
+      earningsByDate: {}, // { '2026-11-23': 250 }
+    };
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) state = { ...state, ...JSON.parse(saved) };
+    } catch (_) {}
+    // Sempre abre na semana e mês atuais de acordo com o calendário de hoje
+    state.weekIdx = getCurrentWeekIndex();
+    state.monthIdx = getCurrentMonthIndex();
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function getCurrentPeriodKey() {
+      return state.mode === 'weekly' ? WEEKS[state.weekIdx].key : MONTHS[state.monthIdx].key;
+    }
+
+    function getPeriodSummary() {
+      const pKey = getCurrentPeriodKey();
+
+      if (state.mode === 'weekly') {
+        const week = WEEKS[state.weekIdx];
+        const start = parseISO(week.startISO);
+        const end = parseISO(week.endISO);
+        let workDays = 0;
+        let diariasCount = 0;
+        const visibleBills = [];
+        const workDaysList = [];
+        const weekendDaysList = [];
+
+        const cur = new Date(start);
+        const daysInWeek = [];
+        while (cur <= end) {
+          const iso = toISO(cur);
+          const dow = cur.getDay();
+          if (dow >= 1 && dow <= 5 && !HOLIDAYS.has(iso)) workDays++;
+          if (dow >= 1 && dow <= 5) workDaysList.push({ iso, dow });
+          else weekendDaysList.push({ iso, dow });
+          if (DIARIA_SET.has(iso)) diariasCount++;
+          daysInWeek.push({ iso, dayOfMonth: cur.getDate(), dow });
+          cur.setDate(cur.getDate() + 1);
+        }
+
+        state.bills.forEach((b) => {
+          const paidKey = `${b.id}_${pKey}`;
+          const isPaid = !!state.paidMap[paidKey];
+          if (b.freq === 'weekly') {
+            visibleBills.push({ ...b, paidKey, isPaid, mult: 1, subtitle: 'Toda semana (Seg–Sex)' });
+          } else if (b.freq === 'monthly') {
+            const match = daysInWeek.find((d) => d.dayOfMonth === b.day);
+            if (match) {
+              const isFds = match.dow === 0 || match.dow === 6;
+              visibleBills.push({
+                ...b,
+                paidKey,
+                isPaid,
+                mult: 1,
+                subtitle: isFds ? `Vence dia ${formatShortDate(match.iso)} (puxado p/ Sex)` : `Vence dia ${formatShortDate(match.iso)}`,
+              });
+            }
+          } else if (b.freq === 'biweekly' && b.date) {
+            const ref = parseISO(b.date);
+            const match = daysInWeek.find((d) => {
+              const diffDays = Math.round((parseISO(d.iso) - ref) / 86400000);
+              return diffDays >= 0 && diffDays % 14 === 0;
+            });
+            if (match) {
+              const isFds = match.dow === 0 || match.dow === 6;
+              visibleBills.push({
+                ...b,
+                paidKey,
+                isPaid,
+                mult: 1,
+                subtitle: isFds ? `A cada 15 dias (${formatShortDate(match.iso)} · puxado p/ Sex)` : `A cada 15 dias (${formatShortDate(match.iso)})`,
+              });
+            }
+          } else if (b.freq === 'once') {
+            const match = daysInWeek.find((d) => d.iso === b.date);
+            if (match) {
+              const isFds = match.dow === 0 || match.dow === 6;
+              visibleBills.push({
+                ...b,
+                paidKey,
+                isPaid,
+                mult: 1,
+                subtitle: isFds ? `Data ${formatShortDate(b.date)} (puxado p/ Sex)` : `Data fixa: ${formatShortDate(b.date)}`,
+              });
+            }
+          }
+        });
+
+        const unpaidBills = visibleBills.filter((b) => b.active && !b.isPaid);
+        const pagbankBillsSum = unpaidBills.filter((b) => b.bank === 'pagbank').reduce((s, b) => s + b.amount, 0);
+        const picpayBillsSum = unpaidBills.filter((b) => b.bank === 'picpay').reduce((s, b) => s + b.amount, 0);
+
+        const diariasSum = state.includeDiaria ? diariasCount * 110 : 0;
+        const fuelSum = state.fuelPerDay * workDays;
+        const lazerSum = state.lazerSemanal;
+
+        const destPagbank = pagbankBillsSum + diariasSum;
+        const destPicpay = picpayBillsSum + fuelSum + lazerSum;
+        const total = destPagbank + destPicpay;
+        const earned = daysInWeek.reduce((s, d) => s + (Number(state.earningsByDate[d.iso]) || 0), 0);
+
+        return {
+          workDays,
+          diariasCount,
+          diariasSum,
+          fuelSum,
+          lazerSum,
+          destPagbank,
+          destPicpay,
+          total,
+          earned,
+          workDaysList,
+          weekendDaysList,
+          dailyNet: workDays > 0 ? total / workDays : 0,
+          visibleBills,
+          subinfo: `${workDays} dias úteis (Seg–Sex) · ${diariasCount} diárias de R$ 110`,
+        };
+      } else {
+        const mObj = MONTHS[state.monthIdx];
+        const start = new Date(mObj.year, mObj.month, 1);
+        const end = new Date(mObj.year, mObj.month + 1, 0);
+        let workDays = 0;
+        let diariasCount = 0;
+        let earned = 0;
+
+        const cur = new Date(start);
+        while (cur <= end) {
+          const iso = toISO(cur);
+          const dow = cur.getDay();
+          if (dow >= 1 && dow <= 5 && !HOLIDAYS.has(iso)) workDays++;
+          if (DIARIA_SET.has(iso)) diariasCount++;
+          earned += (Number(state.earningsByDate[iso]) || 0);
+          cur.setDate(cur.getDate() + 1);
+        }
+
+        const visibleBills = [];
+        state.bills.forEach((b) => {
+          const paidKey = `${b.id}_${pKey}`;
+          const isPaid = !!state.paidMap[paidKey];
+          if (b.freq === 'monthly') {
+            visibleBills.push({ ...b, paidKey, isPaid, mult: 1, subtitle: `Todo dia ${String(b.day).padStart(2, '0')}` });
+          } else if (b.freq === 'weekly') {
+            visibleBills.push({ ...b, paidKey, isPaid, mult: 4, subtitle: `Semanal (×4 = ${formatBRL(b.amount * 4)})` });
+          } else if (b.freq === 'biweekly' && b.date) {
+            const ref = parseISO(b.date);
+            let hits = 0;
+            const dCur = new Date(start);
+            while (dCur <= end) {
+              const diffDays = Math.round((dCur - ref) / 86400000);
+              if (diffDays >= 0 && diffDays % 14 === 0) hits++;
+              dCur.setDate(dCur.getDate() + 1);
+            }
+            if (hits > 0) {
+              visibleBills.push({ ...b, paidKey, isPaid, mult: hits, subtitle: `A cada 15 dias (×${hits} = ${formatBRL(b.amount * hits)})` });
+            }
+          } else if (b.freq === 'once') {
+            const d = parseISO(b.date);
+            if (d.getFullYear() === mObj.year && d.getMonth() === mObj.month) {
+              visibleBills.push({ ...b, paidKey, isPaid, mult: 1, subtitle: `Data fixa: ${formatShortDate(b.date)}` });
+            }
+          }
+        });
+
+        const unpaidBills = visibleBills.filter((b) => b.active && !b.isPaid);
+        const pagbankBillsSum = unpaidBills.filter((b) => b.bank === 'pagbank').reduce((s, b) => s + b.amount * (b.mult || 1), 0);
+        const picpayBillsSum = unpaidBills.filter((b) => b.bank === 'picpay').reduce((s, b) => s + b.amount * (b.mult || 1), 0);
+
+        const diariasSum = state.includeDiaria ? diariasCount * 110 : 0;
+        const fuelSum = state.fuelPerDay * workDays;
+        const lazerSum = state.lazerSemanal * 4;
+
+        const destPagbank = pagbankBillsSum + diariasSum;
+        const destPicpay = picpayBillsSum + fuelSum + lazerSum;
+        const total = destPagbank + destPicpay;
+
+        return {
+          workDays,
+          diariasCount,
+          diariasSum,
+          fuelSum,
+          lazerSum,
+          destPagbank,
+          destPicpay,
+          total,
+          earned,
+          workDaysList: [],
+          weekendDaysList: [],
+          dailyNet: workDays > 0 ? total / workDays : 0,
+          visibleBills,
+          subinfo: `${workDays} dias úteis (Seg–Sex) · ${diariasCount} diárias de R$ 110`,
+        };
+      }
+    }
+
+    function updateTotalsUI(summary) {
+      document.getElementById('periodSubinfo').textContent = summary.subinfo;
+      document.getElementById('kpiTotal').textContent = formatBRL(summary.total);
+      document.getElementById('kpiTotalSub').textContent = `PagBank ${formatBRL(summary.destPagbank)} + PicPay ${formatBRL(summary.destPicpay)}`;
+      document.getElementById('kpiDaily').textContent = formatBRL(summary.dailyNet);
+      document.getElementById('kpiDailySub').textContent = `Para fechar em ${summary.workDays} dias úteis`;
+      document.getElementById('kpiDiarias').textContent = formatBRL(summary.diariasSum);
+      document.getElementById('kpiDiariasCount').textContent = state.includeDiaria ? `${summary.diariasCount} pagamentos de R$ 110` : 'Diária desativada neste cálculo';
+      updateScoreAndDestinations(summary);
+    }
+
+    function updateScoreAndDestinations(summary) {
+      document.getElementById('interReceived').textContent = formatBRL(summary.earned);
+      document.getElementById('scoreEarned').textContent = formatBRL(summary.earned);
+      document.getElementById('scoreOwedLabel').textContent = state.mode === 'weekly' ? 'Valor que devo na semana (Seg–Sex):' : 'Valor que devo no mês:';
+      document.getElementById('scoreOwed').textContent = formatBRL(summary.total);
+
+      const diff = summary.earned - summary.total;
+      const box = document.getElementById('scoreBalanceBox');
+      const lbl = document.getElementById('scoreBalanceLabel');
+      const val = document.getElementById('scoreBalanceValue');
+
+      if (diff >= 0) {
+        box.className = 'pt-2.5 border-t border-emerald-500/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 rounded-xl p-3 border bg-emerald-950/50';
+        lbl.className = 'text-sm font-bold text-emerald-300';
+        lbl.textContent = 'Meta batida! Sobrou:';
+        val.className = 'text-lg font-extrabold tabular-nums text-emerald-400';
+        val.textContent = `+ ${formatBRL(diff)}`;
+      } else {
+        box.className = 'pt-2.5 border-t border-rose-500/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 rounded-xl p-3 border bg-rose-950/50';
+        lbl.className = 'text-sm font-bold text-rose-300';
+        lbl.textContent = state.mode === 'weekly' ? 'Abaixo da meta (falta — usar Extra Sáb/Dom):' : 'Abaixo da meta do mês (falta):';
+        val.className = 'text-lg font-extrabold tabular-nums text-rose-400';
+        val.textContent = `- ${formatBRL(Math.abs(diff))}`;
+      }
+
+      document.getElementById('destPagbank').textContent = formatBRL(summary.destPagbank);
+      document.getElementById('destPagbankSub').textContent = `Para cobrir contas PagBank + ${summary.diariasCount} diárias`;
+      document.getElementById('destPicpay').textContent = formatBRL(summary.destPicpay);
+      document.getElementById('destPicpaySub').textContent = `Semana + Comb. (${formatBRL(summary.fuelSum)}) + Lazer (${formatBRL(summary.lazerSum)})`;
+    }
+
+    function render() {
+      const isMonthly = state.mode === 'monthly';
+      const knob = document.getElementById('toggleKnob');
+      const lblSem = document.getElementById('labelSemanal');
+      const lblMes = document.getElementById('labelMensal');
+      document.getElementById('togglePeriodSwitch').setAttribute('aria-checked', String(isMonthly));
+
+      if (isMonthly) {
+        knob.classList.remove('translate-x-0');
+        knob.classList.add('translate-x-7');
+        lblMes.className = 'text-sm font-bold text-emerald-400 cursor-pointer';
+        lblSem.className = 'text-sm font-medium text-slate-400 cursor-pointer';
+      } else {
+        knob.classList.remove('translate-x-7');
+        knob.classList.add('translate-x-0');
+        lblSem.className = 'text-sm font-bold text-emerald-400 cursor-pointer';
+        lblMes.className = 'text-sm font-medium text-slate-400 cursor-pointer';
+      }
+
+      const sel = document.getElementById('selectPeriod');
+      if (state.mode === 'weekly') {
+        sel.innerHTML = WEEKS.map((w) => `<option value="${w.index}" ${w.index === state.weekIdx ? 'selected' : ''}>${w.label}</option>`).join('');
+      } else {
+        sel.innerHTML = MONTHS.map((m) => `<option value="${m.index}" ${m.index === state.monthIdx ? 'selected' : ''}>${m.label}</option>`).join('');
+      }
+
+      document.getElementById('chkIncludeDiaria').checked = state.includeDiaria;
+      document.getElementById('inputPagbankBal').value = state.balances.pagbank;
+      document.getElementById('inputPicpayBal').value = state.balances.picpay;
+      document.getElementById('inputLazerSem').value = state.lazerSemanal;
+      document.getElementById('inputFuelDay').value = state.fuelPerDay;
+
+      const summary = getPeriodSummary();
+
+      // Contador de Ganhos
+      const wrap = document.getElementById('workdaysInputsWrap');
+      if (state.mode === 'weekly') {
+        document.getElementById('counterHeading').innerHTML = `<i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i><span>Contador de Ganhos (Seg a Sex) + Destino</span>`;
+        document.getElementById('counterSub').textContent = 'Lance o bruto recebido no Inter de Seg a Sex. Se faltar na sexta, use o Extra (Sáb/Dom).';
+        wrap.classList.remove('hidden');
+
+        document.getElementById('workdaysGrid').innerHTML = summary.workDaysList.map((d) => {
+          const val = state.earningsByDate[d.iso] ?? '';
+          return `
+            <div class="rounded-xl p-2.5 border bg-slate-950 border-slate-800">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-slate-200">${DAY_NAMES[d.dow]}</span>
+                <span class="text-[11px] text-slate-400">${formatShortDate(d.iso)}</span>
+              </div>
+              <div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 focus-within:border-emerald-500">
+                <span class="text-[11px] text-slate-400 mr-1">R$</span>
+                <input type="number" min="0" step="10" placeholder="0" value="${val}" data-earn-date="${d.iso}"
+                  class="w-full bg-transparent text-sm font-bold text-white text-right focus:outline-none tabular-nums" />
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('weekendGrid').innerHTML = summary.weekendDaysList.map((d) => {
+          const val = state.earningsByDate[d.iso] ?? '';
+          return `
+            <div class="rounded-xl p-2.5 border bg-slate-950 border-sky-500/25">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold text-sky-300">${DAY_NAMES[d.dow]} (Extra)</span>
+                <span class="text-[11px] text-slate-400">${formatShortDate(d.iso)}</span>
+              </div>
+              <div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 focus-within:border-sky-400">
+                <span class="text-[11px] text-slate-400 mr-1">R$</span>
+                <input type="number" min="0" step="10" placeholder="0" value="${val}" data-earn-date="${d.iso}"
+                  class="w-full bg-transparent text-sm font-bold text-white text-right focus:outline-none tabular-nums" />
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        document.getElementById('counterHeading').innerHTML = `<i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i><span>Resumo de Ganhos do Mês + Destino</span>`;
+        document.getElementById('counterSub').textContent = 'Soma tudo o que você lançou no Inter neste mês e mostra quanto vai para o PagBank e PicPay.';
+        wrap.classList.add('hidden');
+      }
+
+      updateTotalsUI(summary);
+
+      // Contas
+      document.getElementById('billsHeading').textContent = state.mode === 'weekly'
+        ? `Contas desta Semana (${summary.visibleBills.length})`
+        : `Contas do Mês (${summary.visibleBills.length})`;
+
+      const listEl = document.getElementById('billsList');
+      if (summary.visibleBills.length === 0) {
+        listEl.innerHTML = `<div class="p-5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-400 text-center">Nenhuma conta vence nesta semana — apenas diárias, combustível e lazer.</div>`;
+      } else {
+        listEl.innerHTML = summary.visibleBills.map((b) => `
+          <div class="p-4 rounded-xl border transition-all space-y-3 ${b.isPaid ? 'bg-emerald-950/20 border-emerald-500/35 opacity-80' : b.active ? 'bg-slate-950 border-slate-800' : 'bg-slate-950/40 border-slate-800/50 opacity-50'}">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0 flex-1">
+                <input type="checkbox" data-toggle-bill="${b.id}" ${b.active ? 'checked' : ''}
+                  title="Ativar ou pular esta conta"
+                  class="w-5 h-5 rounded accent-emerald-500 cursor-pointer shrink-0" />
+                <div class="min-w-0 flex-1">
+                  <input type="text" value="${b.name.replace(/"/g, '&quot;')}" data-edit-name="${b.id}"
+                    class="w-full bg-transparent text-sm sm:text-base font-semibold ${!b.active || b.isPaid ? 'line-through text-slate-400' : 'text-white'} focus:outline-none focus:bg-slate-900 focus:px-2 rounded" />
+                  <p class="text-xs text-slate-400 mt-0.5">${b.subtitle}${!b.active ? ' · <span class="text-amber-400">Pulada</span>' : ''}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between sm:justify-end gap-2.5 pl-8 sm:pl-0">
+                <div class="flex items-center bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 w-28 focus-within:border-emerald-500">
+                  <span class="text-xs text-slate-400 mr-1">R$</span>
+                  <input type="number" min="0" step="1" value="${b.amount}" data-edit-amount="${b.id}"
+                    class="w-full bg-transparent text-sm font-bold text-white text-right focus:outline-none tabular-nums" />
+                </div>
+                <button type="button" data-pay-bill="${b.id}" data-paid-key="${b.paidKey}" data-pay-amount="${b.amount * (b.mult || 1)}" data-pay-bank="${b.bank}"
+                  class="px-3 py-2 rounded-xl text-xs font-bold transition-colors shrink-0 ${b.isPaid ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 hover:bg-emerald-600 hover:text-slate-950 text-slate-200 border border-slate-700'}">
+                  ${b.isPaid ? 'Paga ✓' : 'Pagar'}
+                </button>
+                <button type="button" data-delete-bill="${b.id}" title="Remover conta"
+                  class="p-2 rounded-xl bg-slate-900 hover:bg-rose-950/60 text-slate-400 hover:text-rose-400 border border-slate-800 transition-colors">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Linha inferior: editar frequência, data/dia e banco -->
+            <div class="flex flex-wrap items-center gap-3 pl-8 text-xs text-slate-400">
+              <label class="flex items-center gap-1.5">
+                <span>Frequência:</span>
+                <select data-edit-freq="${b.id}" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                  <option value="weekly" ${b.freq === 'weekly' ? 'selected' : ''}>Toda semana</option>
+                  <option value="biweekly" ${b.freq === 'biweekly' ? 'selected' : ''}>A cada 15 dias</option>
+                  <option value="monthly" ${b.freq === 'monthly' ? 'selected' : ''}>Todo mês</option>
+                  <option value="once" ${b.freq === 'once' ? 'selected' : ''}>Só uma vez</option>
+                </select>
+              </label>
+              ${b.freq === 'monthly' ? `
+                <label class="flex items-center gap-1.5">
+                  <span>Dia:</span>
+                  <input type="number" min="1" max="31" value="${b.day}" data-edit-day="${b.id}"
+                    class="w-14 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white text-center tabular-nums" />
+                </label>
+              ` : (b.freq === 'once' || b.freq === 'biweekly') ? `
+                <label class="flex items-center gap-1.5">
+                  <span>${b.freq === 'biweekly' ? 'A partir de:' : 'Data:'}</span>
+                  <input type="date" value="${b.date || WEEKS[state.weekIdx].friISO}" data-edit-date="${b.id}"
+                    class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white tabular-nums" />
+                </label>
+              ` : ''}
+              <label class="flex items-center gap-1.5">
+                <span>Banco:</span>
+                <select data-edit-bank="${b.id}" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white">
+                  <option value="pagbank" ${b.bank === 'pagbank' ? 'selected' : ''}>PagBank</option>
+                  <option value="picpay" ${b.bank === 'picpay' ? 'selected' : ''}>PicPay</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // Chavinha
+    function toggleMode() {
+      state.mode = state.mode === 'weekly' ? 'monthly' : 'weekly';
+      saveState();
+      render();
+    }
+    document.getElementById('togglePeriodSwitch').addEventListener('click', toggleMode);
+    document.getElementById('labelSemanal').addEventListener('click', () => { state.mode = 'weekly'; saveState(); render(); });
+    document.getElementById('labelMensal').addEventListener('click', () => { state.mode = 'monthly'; saveState(); render(); });
+
+    // Navegação
+    document.getElementById('selectPeriod').addEventListener('change', (e) => {
+      const idx = Number(e.target.value);
+      if (state.mode === 'weekly') state.weekIdx = idx;
+      else state.monthIdx = idx;
+      saveState();
+      render();
+    });
+    document.getElementById('btnPrevPeriod').addEventListener('click', () => {
+      if (state.mode === 'weekly' && state.weekIdx > 0) state.weekIdx--;
+      else if (state.mode === 'monthly' && state.monthIdx > 0) state.monthIdx--;
+      saveState();
+      render();
+    });
+    document.getElementById('btnNextPeriod').addEventListener('click', () => {
+      if (state.mode === 'weekly' && state.weekIdx < WEEKS.length - 1) state.weekIdx++;
+      else if (state.mode === 'monthly' && state.monthIdx < MONTHS.length - 1) state.monthIdx++;
+      saveState();
+      render();
+    });
+
+    // Bancos, Lazer, Combustível, Diária
+    document.getElementById('inputPagbankBal').addEventListener('input', (e) => {
+      state.balances.pagbank = Number(e.target.value) || 0;
+      saveState();
+    });
+    document.getElementById('inputPicpayBal').addEventListener('input', (e) => {
+      state.balances.picpay = Number(e.target.value) || 0;
+      saveState();
+    });
+    document.getElementById('inputLazerSem').addEventListener('input', (e) => {
+      state.lazerSemanal = Math.max(0, Number(e.target.value) || 0);
+      saveState();
+      updateTotalsUI(getPeriodSummary());
+    });
+    document.getElementById('inputFuelDay').addEventListener('input', (e) => {
+      state.fuelPerDay = Math.max(0, Number(e.target.value) || 0);
+      saveState();
+      updateTotalsUI(getPeriodSummary());
+    });
+    document.getElementById('chkIncludeDiaria').addEventListener('change', (e) => {
+      state.includeDiaria = e.target.checked;
+      saveState();
+      render();
+    });
+
+    // Contador de ganhos (Seg-Sex + Extra Sáb/Dom)
+    document.getElementById('workdaysInputsWrap').addEventListener('input', (e) => {
+      const iso = e.target.getAttribute('data-earn-date');
+      if (iso) {
+        const raw = e.target.value;
+        if (raw === '') delete state.earningsByDate[iso];
+        else state.earningsByDate[iso] = Math.max(0, Number(raw) || 0);
+        saveState();
+        updateScoreAndDestinations(getPeriodSummary());
+      }
+    });
+
+    // Atualização instantânea enquanto digita na conta (sem perder foco)
+    document.getElementById('billsList').addEventListener('input', (e) => {
+      const t = e.target;
+      if (t.hasAttribute('data-edit-amount')) {
+        const id = t.getAttribute('data-edit-amount');
+        const b = state.bills.find((x) => x.id === id);
+        if (b) {
+          b.amount = Math.max(0, Number(t.value) || 0);
+          const row = t.closest('.p-4');
+          const payBtn = row ? row.querySelector('[data-pay-bill]') : null;
+          if (payBtn) payBtn.setAttribute('data-pay-amount', String(b.amount * (b.freq === 'weekly' && state.mode === 'monthly' ? 4 : 1)));
+          saveState();
+          updateTotalsUI(getPeriodSummary());
+        }
+      } else if (t.hasAttribute('data-edit-name')) {
+        const b = state.bills.find((x) => x.id === t.getAttribute('data-edit-name'));
+        if (b && t.value.trim()) {
+          b.name = t.value.trim();
+          saveState();
+        }
+      }
+    });
+
+    // Edição de contas + Pagar (abatimento)
+    document.getElementById('billsList').addEventListener('change', (e) => {
+      const t = e.target;
+      if (t.hasAttribute('data-toggle-bill')) {
+        const b = state.bills.find((x) => x.id === t.getAttribute('data-toggle-bill'));
+        if (b) b.active = t.checked;
+        saveState();
+        render();
+      } else if (t.hasAttribute('data-edit-name')) {
+        const b = state.bills.find((x) => x.id === t.getAttribute('data-edit-name'));
+        if (b && t.value.trim()) b.name = t.value.trim();
+        saveState();
+        render();
+      } else if (t.hasAttribute('data-edit-amount')) {
+        const b = state.bills.find((x) => x.id === t.getAttribute('data-edit-amount'));
+        if (b) b.amount = Math.max(0, Number(t.value) || 0);
+        saveState();
+        render();
+      } else if (t.hasAttribute('data-edit-day')) {
+        const b = state.bills.find((x) => x.id === t.getAttribute('data-edit-day'));
+        if (b) b.day = Math.min(31, Math.max(1, Number(t.value) || 1));
+        saveState();
+        render();
+      } else if (t.hasAttribute('data-edit-date')) {
+        const b = state.bills.find((x) => x.id === t.getAttribute('data-edit-date'));
+        if (b && t.value) {
+          b.date = t.value;
+          b.day = Number(t.value.split('-')[2]) || b.day;
+        }
+        saveState();
+        render();
+      } else if (t.hasAttribute('data-edit-freq')) {
+        const b = state.bills.find((x) => x.id === t.getAttribute('data-edit-freq'));
+        if (b) {
+          b.freq = t.value;
+          if ((b.freq === 'once' || b.freq === 'biweekly') && !b.date) {
+            b.date = WEEKS[state.weekIdx].friISO;
+          }
+        }
+        saveState();
+        render();
+      } else if (t.hasAttribute('data-edit-bank')) {
+        const b = state.bills.find((x) => x.id === t.getAttribute('data-edit-bank'));
+        if (b) b.bank = t.value;
+        saveState();
+        render();
+      }
+    });
+
+    document.getElementById('billsList').addEventListener('click', (e) => {
+      const payBtn = e.target.closest('[data-pay-bill]');
+      if (payBtn) {
+        const key = payBtn.getAttribute('data-paid-key');
+        const amt = Number(payBtn.getAttribute('data-pay-amount')) || 0;
+        const bank = payBtn.getAttribute('data-pay-bank') || 'pagbank';
+        if (state.paidMap[key]) {
+          delete state.paidMap[key];
+          state.balances[bank] = (state.balances[bank] || 0) + amt;
+        } else {
+          state.paidMap[key] = true;
+          state.balances[bank] = (state.balances[bank] || 0) - amt;
+        }
+        saveState();
+        render();
+        return;
+      }
+
+      const delBtn = e.target.closest('[data-delete-bill]');
+      if (delBtn) {
+        const id = delBtn.getAttribute('data-delete-bill');
+        state.bills = state.bills.filter((x) => x.id !== id);
+        saveState();
+        render();
+      }
+    });
+
+    // Adicionar conta
+    const addForm = document.getElementById('addBillForm');
+    document.getElementById('btnShowAddForm').addEventListener('click', () => {
+      addForm.classList.toggle('hidden');
+      document.getElementById('newBillName').focus();
+    });
+    document.getElementById('btnCancelAdd').addEventListener('click', () => addForm.classList.add('hidden'));
+    document.getElementById('newBillFreq').addEventListener('change', (e) => {
+      const val = e.target.value;
+      document.getElementById('newBillDayWrap').classList.toggle('hidden', val !== 'monthly');
+      document.getElementById('newBillDateWrap').classList.toggle('hidden', val !== 'once' && val !== 'biweekly');
+    });
+
+    addForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('newBillName').value.trim();
+      const amount = Math.max(0, Number(document.getElementById('newBillAmount').value) || 0);
+      const bank = document.getElementById('newBillBank').value;
+      const freqChoice = document.getElementById('newBillFreq').value;
+      const day = Math.min(31, Math.max(1, Number(document.getElementById('newBillDay').value) || 10));
+      const exactDate = document.getElementById('newBillDate').value || '2026-12-10';
+      if (!name) return;
+
+      state.bills.unshift({
+        id: 'custom_' + Date.now(),
+        name,
+        amount,
+        bank,
+        freq: freqChoice,
+        day: freqChoice === 'weekly' ? 5 : (freqChoice === 'once' || freqChoice === 'biweekly') ? (Number(exactDate.split('-')[2]) || 10) : day,
+        date: (freqChoice === 'once' || freqChoice === 'biweekly') ? exactDate : undefined,
+        active: true,
+      });
+      saveState();
+      addForm.reset();
+      document.getElementById('newBillFreq').value = 'once';
+      document.getElementById('newBillDayWrap').classList.add('hidden');
+      document.getElementById('newBillDateWrap').classList.remove('hidden');
+      addForm.classList.add('hidden');
+      render();
+    });
+
+    document.getElementById('btnResetAll').addEventListener('click', () => {
+      state.bills = JSON.parse(JSON.stringify(DEFAULT_BILLS));
+      state.paidMap = {};
+      state.includeDiaria = true;
+      saveState();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

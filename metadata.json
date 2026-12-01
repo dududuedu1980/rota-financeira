@@ -1,0 +1,6 @@
+{
+  "name": "Rota Financeira — 3 Bancos, Seg–Sex e Lazer (R$)",
+  "description": "Planejador financeiro semanal e mensal em Reais (R$) com controle dos 3 bancos (Inter, PagBank e PicPay), semana útil de segunda a sexta, contador de ganhos e lista editável de contas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
